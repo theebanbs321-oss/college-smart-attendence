@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Leave Requests{% endblock %}
+{% block page_title %}{{ 'Leave Approval Management' if is_admin else 'My Leave Requests' }}{% endblock %}
+{% block page_subtitle %}Submit leave requests and review their current decision status{% endblock %}
+
+{% block content %}
+{% if not is_admin %}
+  <section class="card mb-3">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Submit a Leave Request</h2>
+        <p class="card-subtitle">Your request will remain pending until an administrator reviews it.</p>
+      </div>
+    </div>
+    <form method="POST" action="{{ url_for('submit_leave_request') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="leave_type">Leave Type</label>
+          <select id="leave_type" name="leave_type" required>
+            <option value="">Select type</option>
+            {% for item in leave_types %}
+              <option value="{{ item }}">{{ item }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="start_date">Start Date</label>
+          <input type="date" id="start_date" name="start_date" required />
+        </div>
+        <div class="form-group">
+          <label for="end_date">End Date</label>
+          <input type="date" id="end_date" name="end_date" required />
+        </div>
+        <div class="form-group full">
+          <label for="reason">Reason</label>
+          <textarea id="reason" name="reason" rows="4" maxlength="1000" required></textarea>
+        </div>
+      </div>
+      <div class="mt-2" style="display:flex; justify-content:flex-end;">
+        <button type="submit" class="btn btn-primary">Submit Request</button>
+      </div>
+    </form>
+  </section>
+{% endif %}
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">{{ 'All Student Requests' if is_admin else 'Request History' }}</h2>
+      <p class="card-subtitle">
+        {% if is_admin %}
+          Review pending requests. Approved leave is reported separately and does not change attendance percentages.
+        {% else %}
+          Your pending, approved, and rejected requests appear here.
+        {% endif %}
+      </p>
+    </div>
+    <span class="badge indigo">{{ requests_list|length }} request(s)</span>
+  </div>
+
+  {% if requests_list %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            {% if is_admin %}<th>Student</th>{% endif %}
+            <th>Type</th>
+            <th>Dates</th>
+            <th>Reason</th>
+            <th>Status</th>
+            <th>Review</th>
+            {% if is_admin %}<th>Decision</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in requests_list %}
+            <tr>
+              {% if is_admin %}
+                <td><strong>{{ item.full_name }}</strong><br /><span class="mono">{{ item.roll_number }}</span></td>
+              {% endif %}
+              <td>{{ item.leave_type }}</td>
+              <td>{{ item.start_date }} – {{ item.end_date }}</td>
+              <td>{{ item.reason }}</td>
+              <td>
+                {% if item.status == 'Approved' %}
+                  <span class="badge present">Approved</span>
+                {% elif item.status == 'Rejected' %}
+                  <span class="badge absent">Rejected</span>
+                {% else %}
+                  <span class="badge late">Pending</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if item.reviewed_by %}
+                  {{ item.reviewed_by }}<br />
+                  <span class="sub">{{ item.reviewed_at }}</span>
+                  {% if item.review_notes %}<br />{{ item.review_notes }}{% endif %}
+                {% else %}
+                  <span class="sub">Not reviewed</span>
+                {% endif %}
+              </td>
+              {% if is_admin %}
+                <td>
+                  {% if item.status == 'Pending' %}
+                    <form method="POST" action="{{ url_for('decide_leave_request', leave_id=item.id) }}" style="display:grid; gap:0.4rem; min-width:190px;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}" />
+                      <input type="text" name="review_notes" maxlength="500" placeholder="Optional note" aria-label="Review note for {{ item.full_name }}" />
+                      <div style="display:flex; gap:0.4rem;">
+                        <button type="submit" name="decision" value="Approved" class="btn btn-primary btn-sm">Approve</button>
+                        <button type="submit" name="decision" value="Rejected" class="btn btn-danger-soft btn-sm">Reject</button>
+                      </div>
+                    </form>
+                  {% else %}
+                    <span class="sub">Decision recorded</span>
+                  {% endif %}
+                </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No leave requests yet</h3>
+      <p>{% if is_admin %}Student requests will appear here for review.{% else %}Requests you submit will be listed here.{% endif %}</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

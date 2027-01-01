@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Attendance History{% endblock %}
+{% block page_title %}Attendance History{% endblock %}
+{% block page_subtitle %}Search and filter complete attendance logs across dates, subjects, and statuses{% endblock %}
+
+{% block content %}
+<!-- Filter Controls -->
+<section class="card mb-3 no-print">
+  <form method="GET" action="{{ url_for('history') }}" class="filter-bar">
+    {% if is_admin %}
+      <div class="form-group">
+        <label for="student_id">Student</label>
+        <select id="student_id" name="student_id">
+          <option value="">All Students</option>
+          {% for st in all_students %}
+            <option value="{{ st.id }}" {% if student_filter == st.id|string %}selected{% endif %}>
+              {{ st.roll_number }} — {{ st.full_name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+    {% endif %}
+
+    <div class="form-group">
+      <label for="subject">Subject</label>
+      <select id="subject" name="subject">
+        <option value="">All Subjects</option>
+        {% for subj in subjects %}
+          <option value="{{ subj }}" {% if subject_filter == subj %}selected{% endif %}>{{ subj }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="status">Status</label>
+      <select id="status" name="status">
+        <option value="">All Statuses</option>
+        <option value="Present" {% if status_filter == 'Present' %}selected{% endif %}>Present</option>
+        <option value="Late" {% if status_filter == 'Late' %}selected{% endif %}>Late</option>
+        <option value="Absent" {% if status_filter == 'Absent' %}selected{% endif %}>Absent</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="start_date">From Date</label>
+      <input type="date" id="start_date" name="start_date" value="{{ start_date }}" />
+    </div>
+
+    <div class="form-group">
+      <label for="end_date">To Date</label>
+      <input type="date" id="end_date" name="end_date" value="{{ end_date }}" />
+    </div>
+
+    <div class="filter-actions">
+      <button type="submit" class="btn btn-primary">Apply Filters</button>
+      <a href="{{ url_for('history') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+</section>
+
+<!-- Filtered Results Summary & Table -->
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">History Logs ({{ records|length }})</h2>
+      <p class="card-subtitle">Matching selection summary below</p>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:0.45rem; align-items:center;">
+      <span class="badge present">Present: {{ present }}</span>
+      <span class="badge late">Late: {{ late }}</span>
+      <span class="badge absent">Absent: {{ absent }}</span>
+      <span class="badge indigo">Rate: {{ percentage }}%</span>
+    </div>
+  </div>
+
+  {% if records %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            {% if is_admin %}
+              <th>Register No.</th>
+              <th>Student Name</th>
+            {% endif %}
+            <th>Subject</th>
+            <th>Status</th>
+            <th>Remarks</th>
+            <th>Marked By</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+            <tr>
+              <td>{{ r.date }}</td>
+              {% if is_admin %}
+                <td class="mono">{{ r.roll_number }}</td>
+                <td><strong>{{ r.full_name }}</strong></td>
+              {% endif %}
+              <td>{{ r.subject }}</td>
+              <td><span class="badge {{ r.status|lower }}">{{ r.status }}</span></td>
+              <td>{{ r.remarks or '—' }}</td>
+              <td>{{ r.marked_by }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No history records match your filters</h3>
+      <p>Try widening the date range or resetting the filters.</p>
+      <a href="{{ url_for('history') }}" class="btn btn-outline mt-2">Show All Records</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

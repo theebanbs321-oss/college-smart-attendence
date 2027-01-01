@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Confirm Check-In{% endblock %}
+{% block page_title %}Confirm Attendance Check-In{% endblock %}
+{% block page_subtitle %}Review the QR session before recording attendance{% endblock %}
+
+{% block content %}
+<section class="card" style="max-width:620px; margin:0 auto;">
+  <h2 class="card-title">Ready to check in?</h2>
+  <p class="card-subtitle mb-2">The active session will be validated when you confirm. Only confirm if you are attending this class.</p>
+  <div class="list-item mb-2">
+    <span>Check-In Code</span>
+    <strong class="mono">{{ code }}</strong>
+  </div>
+  <form method="POST" action="{{ url_for('student_checkin') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}" />
+    <input type="hidden" name="code" value="{{ code }}" />
+    <button type="submit" class="btn btn-primary btn-lg">Confirm Check-In</button>
+    <a href="{{ url_for('student_dashboard') }}" class="btn btn-outline btn-lg">Cancel</a>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+{% block page_subtitle %}{{ college_name }} · Real-time overview of students, daily attendance, and trends{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('mark_attendance') }}" class="btn btn-primary btn-sm">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+      <line x1="12" y1="5" x2="12" y2="19" />
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </svg>
+    Mark Attendance
+  </a>
+{% endblock %}
+
+{% block content %}
+<!-- AVS College Branding Banner -->
+<section class="college-hero-banner" aria-label="College branding">
+  <div class="college-hero-id">
+    <span class="college-logo-wrap" style="width:60px; height:60px; border-radius:14px; padding:4px;" aria-hidden="true">
+      {% if college_logo_url %}
+        <img src="{{ college_logo_url }}" alt="{{ college_name }} Logo" class="college-logo-img" />
+      {% else %}
+        <span class="college-logo-fallback" style="font-size:1rem;">AVS</span>
+      {% endif %}
+    </span>
+    <div>
+      <h2>{{ college_name }}</h2>
+      <p>Smart Attendance Management System · Administrator Dashboard</p>
+    </div>
+  </div>
+  <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
+    <a href="{{ url_for('manage_students') }}" class="btn btn-sm" style="background:rgba(255,255,255,0.16); color:#fff; border-color:rgba(255,255,255,0.3);">Manage Students</a>
+    <a href="{{ url_for('reports') }}" class="btn btn-sm" style="background:#fff; color:var(--primary);">View Reports</a>
+  </div>
+</section>
+
+<!-- KPI Summary Cards -->
+<section class="kpi-grid" aria-label="Key metrics">
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Total Students</div>
+      <div class="kpi-value">{{ total_students }}</div>
+      <div class="kpi-meta">Registered across departments</div>
+    </div>
+    <span class="kpi-icon indigo" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+      </svg>
+    </span>
+  </div>
+
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Present &amp; Late Today</div>
+      <div class="kpi-value">{{ today_present + today_late }}</div>
+      <div class="kpi-meta">{{ today_present }} Present · {{ today_late }} Late</div>
+    </div>
+    <span class="kpi-icon green" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+        <polyline points="22 4 12 14.01 9 11.01" />
+      </svg>
+    </span>
+  </div>
+
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Absent Today</div>
+      <div class="kpi-value">{{ today_absent }}</div>
+      <div class="kpi-meta">{{ today_total }} total entry(s) today</div>
+    </div>
+    <span class="kpi-icon red" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="15" y1="9" x2="9" y2="15" />
+        <line x1="9" y1="9" x2="15" y2="15" />
+      </svg>
+    </span>
+  </div>
+
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Overall Attendance</div>
+      <div class="kpi-value">{{ overall_pct }}%</div>
+      <div class="kpi-meta">Today: {{ today_pct }}% · Goal: 75%+</div>
+    </div>
+    <span class="kpi-icon amber" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <line x1="18" y1="20" x2="18" y2="10" />
+        <line x1="12" y1="20" x2="12" y2="4" />
+        <line x1="6" y1="20" x2="6" y2="14" />
+      </svg>
+    </span>
+  </div>
+</section>
+
+<!-- Active Smart Check-In Code Banner -->
+<section class="code-banner mb-3">
+  {% if active_session %}
+    <div>
+      <h3>Active Smart Check-In Code · {{ active_session.subject }}</h3>
+      <p>Share this code with students so they can mark themselves Present today.</p>
+    </div>
+    <div style="display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap;">
+      <span class="code-display">{{ active_session.code }}</span>
+      <button type="button" class="btn btn-outline btn-sm" data-copy-code="{{ active_session.code }}" style="color:#fff; background:rgba(255,255,255,0.16); border-color:rgba(255,255,255,0.35);">
+        Copy Code
+      </button>
+      <form method="POST" action="{{ url_for('close_checkin_code', session_id=active_session.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}" />
+        <button type="submit" class="btn btn-sm" style="background:rgba(239,68,68,0.85); color:#fff;">Close</button>
+      </form>
+    </div>
+  {% else %}
+    <div>
+      <h3>Smart Self Check-In</h3>
+      <p>No active code for today yet. Generate a 6-character code for students to check in.</p>
+    </div>
+    <form method="POST" action="{{ url_for('create_checkin_code') }}" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}" />
+      <input type="hidden" name="subject" value="General" />
+      <button type="submit" class="btn btn-sm" style="background:#fff; color:var(--primary);">Generate Today's Code</button>
+    </form>
+  {% endif %}
+</section>
+
+<!-- 7-Day Attendance Chart + Low Attendance Watchlist -->
+<section class="grid-main-side">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Last 7 Days Attendance Trend</h2>
+        <p class="card-subtitle">Daily attendance rate across all recorded subjects</p>
+      </div>
+      <a href="{{ url_for('daily_attendance') }}" class="btn btn-outline btn-sm">View Daily Sheet</a>
+    </div>
+
+    <div class="bar-chart" role="img" aria-label="7-day attendance percentage bar chart">
+      {% for day in trend_data %}
+        {% set bar_class = 'empty' if day.total == 0 else ('high' if day.percentage >= 75 else ('mid' if day.percentage >= 60 else 'low')) %}
+        <div class="bar-col" title="{{ day.date }}: {{ day.present }} Present, {{ day.late }} Late, {{ day.absent }} Absent ({{ day.percentage }}%)">
+          <span class="bar-value">{{ day.percentage|round|int }}%</span>
+          <div class="bar-track">
+            <div class="bar-fill {{ bar_class }}" style="height: {{ day.percentage if day.total > 0 else 4 }}%;"></div>
+          </div>
+          <span class="bar-label">
+            {{ day.label }}
+            <small>{{ day.short_date }}</small>
+          </span>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="quick-actions mt-2">
+      <a href="{{ url_for('mark_attendance') }}" class="btn btn-primary btn-sm">Mark Today</a>
+      <a href="{{ url_for('reports') }}" class="btn btn-outline btn-sm">Percentage Report</a>
+      <a href="{{ url_for('export_reports_csv') }}" class="btn btn-outline btn-sm">Export CSV</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Below 75% Watchlist</h2>
+        <p class="card-subtitle">Students needing attendance follow-up</p>
+      </div>
+      <span class="badge {% if low_attendance %}absent{% else %}present{% endif %}">
+        {{ low_attendance|length }} student(s)
+      </span>
+    </div>
+
+    {% if low_attendance %}
+      <div class="list-stack">
+        {% for s in low_attendance[:5] %}
+          <div class="list-item">
+            <div>
+              <strong>{{ s.full_name }}</strong>
+              <span class="sub">{{ s.roll_number }} · {{ s.present + s.late }}/{{ s.total }} attended</span>
+            </div>
+            <div style="text-align: right;">
+              <span class="badge {{ s.standing.class }}">{{ s.percentage }}%</span>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="mt-2">
+        <a href="{{ url_for('reports') }}" class="btn btn-outline btn-sm btn-block">View Full Report</a>
+      </div>
+    {% else %}
+      <div class="empty-state" style="padding: 2rem 1rem;">
+        <h3>All clear!</h3>
+        <p>Every student with recorded sessions is at 75% or higher.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Student Details Directory on Admin Dashboard -->
+<section class="card mb-3">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Student Details ({{ student_details|length }})</h2>
+      <p class="card-subtitle">{{ college_name }} · Quick directory connected with attendance percentages</p>
+    </div>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+      <input type="search" placeholder="Filter by name or reg no..." data-table-filter="#dashboardStudentsTable" style="max-width:220px; padding:0.42rem 0.72rem; font-size:0.84rem;" />
+      <a href="{{ url_for('manage_students') }}" class="btn btn-primary btn-sm">Manage Students</a>
+    </div>
+  </div>
+
+  {% if student_details %}
+    <div class="table-wrap">
+      <table id="dashboardStudentsTable">
+        <thead>
+          <tr>
+            <th>Register No.</th>
+            <th>Student Name</th>
+            <th>Dept</th>
+            <th>Year</th>
+            <th>Semester</th>
+            <th>Email ID</th>
+            <th>Phone</th>
+            <th>Attendance</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in student_details %}
+            <tr>
+              <td class="mono">{{ s.roll_number }}</td>
+              <td><strong>{{ s.full_name }}</strong></td>
+              <td><span class="badge indigo">{{ s.department_code }}</span></td>
+              <td>{{ s.year_of_study }}</td>
+              <td>{{ s.semester }}</td>
+              <td>{{ s.email }}</td>
+              <td class="mono" style="font-size:0.82rem;">{{ s.phone_number or '—' }}</td>
+              <td><span class="badge {{ s.standing.class }}">{{ s.percentage }}%</span></td>
+              <td><a href="{{ url_for('edit_student', student_id=s.id) }}" class="btn btn-outline btn-sm">Edit</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No students registered yet</h3>
+      <p>Add or import students from the Manage Students section.</p>
+      <a href="{{ url_for('manage_students') }}" class="btn btn-primary mt-2">Go to Manage Students</a>
+    </div>
+  {% endif %}
+</section>
+
+<!-- Recent Attendance Records -->
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Recent Attendance Activity</h2>
+      <p class="card-subtitle">Latest marked entries across all students and subjects</p>
+    </div>
+    <a href="{{ url_for('history') }}" class="btn btn-outline btn-sm">Full History</a>
+  </div>
+
+  {% if recent_records %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Roll No.</th>
+            <th>Student</th>
+            <th>Subject</th>
+            <th>Status</th>
+            <th>Marked By</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in recent_records %}
+            <tr>
+              <td>{{ r.date }}</td>
+              <td class="mono">{{ r.roll_number }}</td>
+              <td><strong>{{ r.full_name }}</strong></td>
+              <td>{{ r.subject }}</td>
+              <td><span class="badge {{ r.status|lower }}">{{ r.status }}</span></td>
+              <td>{{ r.marked_by }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No attendance records yet</h3>
+      <p>Start by marking today's attendance.</p>
+      <a href="{{ url_for('mark_attendance') }}" class="btn btn-primary mt-2">Mark Attendance</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

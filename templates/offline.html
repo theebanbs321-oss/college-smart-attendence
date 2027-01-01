@@ -1,0 +1,21 @@
+{% extends "auth_base.html" %}
+{% block title %}Offline{% endblock %}
+
+{% block content %}
+<div class="auth-card" style="text-align:center;">
+  <div class="auth-card-head">
+    <span class="college-logo-wrap lg" aria-hidden="true">
+      <img src="{{ url_for('static', filename='icons/icon-192.png') }}" alt="AVS Smart Attendance Icon" class="college-logo-img" />
+    </span>
+    <h1>You're Offline</h1>
+    <p>{{ college_name }} · Smart Attendance</p>
+  </div>
+  <p style="color:var(--text-secondary); margin-bottom:1.25rem;">
+    Please check your internet or Wi-Fi connection and try again. Once you reconnect,
+    your live attendance records and QR check-in will resume immediately.
+  </p>
+  <button type="button" class="btn btn-primary btn-block" onclick="window.location.reload()">
+    Retry Connection
+  </button>
+</div>
+{% endblock %}

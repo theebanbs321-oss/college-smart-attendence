@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard{% endblock %}
+{% block page_title %}Welcome, {{ student.full_name }}{% endblock %}
+{% block page_subtitle %}{{ student.roll_number }} · {{ student.college_name }} · {{ student.department }} · {{ student.year_of_study or '1st' }} Year · {{ student.semester }}{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('history') }}" class="btn btn-outline btn-sm">View Full History</a>
+{% endblock %}
+
+{% block content %}
+<!-- Overall Percentage Ring + Self Check-In -->
+<section class="grid-main-side">
+  <div class="card">
+    <div class="student-hero-row" style="display:flex; align-items:center; gap:1.65rem; flex-wrap:wrap;">
+      <div class="ring-wrap" aria-label="Attendance percentage {{ summary.percentage }} percent">
+        <svg viewBox="0 0 160 160">
+          <circle class="ring-bg" cx="80" cy="80" r="64" />
+          <circle
+            class="ring-progress {{ summary.standing.class }}"
+            cx="80"
+            cy="80"
+            r="64"
+            stroke-dasharray="{{ ring_circumference }}"
+            stroke-dashoffset="{{ ring_offset }}"
+          />
+        </svg>
+        <div class="ring-center">
+          <strong>{{ summary.percentage }}%</strong>
+          <span>{{ summary.standing.label }}</span>
+        </div>
+      </div>
+
+      <div style="flex:1; min-width: 220px;">
+        <h2 class="card-title" style="font-size:1.2rem; margin-bottom:0.3rem;">Overall Attendance Standing</h2>
+        <p class="card-subtitle mb-2">
+          {% if summary.total == 0 %}
+            No attendance sessions have been recorded for you yet.
+          {% elif summary.percentage >= 75 %}
+            Great job! You are comfortably above the 75% attendance requirement.
+          {% elif summary.percentage >= 60 %}
+            Heads up: your attendance is slightly below 75%. Attend upcoming classes regularly.
+          {% else %}
+            Action needed: your attendance is critically low. Please speak with your faculty advisor.
+          {% endif %}
+        </p>
+
+        <div style="display:flex; flex-wrap:wrap; gap:0.65rem;">
+          <span class="badge present">{{ summary.present }} Present</span>
+          <span class="badge late">{{ summary.late }} Late</span>
+          <span class="badge absent">{{ summary.absent }} Absent</span>
+          <span class="badge neutral">{{ summary.total }} Total</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Smart Self Check-In Card -->
+  <div class="card" style="background: linear-gradient(135deg, #0a2558 0%, #0b4db8 100%); color:#fff; border:none;">
+    <h2 class="card-title" style="color:#fff; font-size:1.08rem;">Smart Self Check-In</h2>
+    <p style="font-size:0.85rem; color:rgba(255,255,255,0.82); margin:0.25rem 0 1rem;">
+      Enter the 6-character code shared by your instructor to mark yourself Present today.
+    </p>
+    <form method="POST" action="{{ url_for('student_checkin') }}" style="display:flex; gap:0.55rem; flex-wrap:wrap;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}" />
+      <input
+        type="text"
+        name="code"
+        placeholder="e.g. SMART1"
+        maxlength="10"
+        required
+        style="flex:1; min-width:140px; text-transform:uppercase; font-weight:700; letter-spacing:0.12em; border-color:rgba(255,255,255,0.35);"
+      />
+      <button type="submit" class="btn" style="background:#fff; color:var(--primary);">Check In</button>
+    </form>
+
+    {% if today_records %}
+      <div style="margin-top:1rem; padding-top:0.85rem; border-top:1px solid rgba(255,255,255,0.18); font-size:0.82rem;">
+        <strong>Today's Status:</strong>
+        <div style="display:flex; flex-wrap:wrap; gap:0.4rem; margin-top:0.4rem;">
+          {% for t in today_records %}
+            <span style="background:rgba(255,255,255,0.18); padding:0.22rem 0.6rem; border-radius:999px;">
+              {{ t.subject }}: <strong>{{ t.status }}</strong>
+            </span>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="card mb-3">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Attendance Goal Forecast</h2>
+      <p class="card-subtitle">Estimated future classes you need to attend to reach each target.</p>
+    </div>
+    {% if summary.total > 0 and summary.percentage < 75 %}
+      <span class="badge absent">Low attendance warning</span>
+    {% endif %}
+  </div>
+  <div class="kpi-grid">
+    {% for target in (75, 80, 85) %}
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Reach {{ target }}%</div>
+          <div class="kpi-value">{{ summary.classes_needed[target] }}</div>
+          <div class="kpi-meta">classes to attend</div>
+        </div>
+        <span class="kpi-icon {% if summary.percentage >= target %}green{% else %}indigo{% endif %}" aria-hidden="true">%</span>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Subject Breakdown & Recent History -->
+<section class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Subject-wise Attendance</h2>
+        <p class="card-subtitle">Your percentage breakdown by subject</p>
+      </div>
+      <a href="{{ url_for('reports') }}" class="btn btn-outline btn-sm">Details</a>
+    </div>
+
+    {% if subject_breakdown %}
+      <div class="list-stack">
+        {% for item in subject_breakdown %}
+          <div style="padding:0.75rem 0.85rem; border-radius:10px; background:var(--surface-muted); border:1px solid var(--border);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.45rem;">
+              <strong>{{ item.subject }}</strong>
+              <span class="badge {{ item.standing.class }}">{{ item.percentage }}%</span>
+            </div>
+            <div class="progress mb-1">
+              <div class="progress-fill {{ item.standing.class }}" style="width: {{ item.percentage }}%;"></div>
+            </div>
+            <span style="font-size:0.78rem; color:var(--text-muted);">
+              {{ item.present }} Present · {{ item.late }} Late · {{ item.absent }} Absent ({{ item.total }} sessions)
+            </span>
+            <div style="display:flex; flex-wrap:wrap; gap:0.35rem; margin-top:0.55rem;">
+              {% for target in (75, 80, 85) %}
+                <span class="badge neutral">{{ target }}%: {{ item.classes_needed[target] }} to attend</span>
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>No subjects yet</h3>
+        <p>Your subject breakdown will appear once attendance is marked.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Recent Attendance Log</h2>
+        <p class="card-subtitle">Your latest 8 attendance entries</p>
+      </div>
+      <a href="{{ url_for('daily_attendance') }}" class="btn btn-outline btn-sm">Daily View</a>
+    </div>
+
+    {% if recent_history %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Subject</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in recent_history %}
+              <tr>
+                <td>{{ r.date }}</td>
+                <td>{{ r.subject }}</td>
+                <td><span class="badge {{ r.status|lower }}">{{ r.status }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>No history yet</h3>
+        <p>Once you check in or an admin marks your attendance, logs appear here.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

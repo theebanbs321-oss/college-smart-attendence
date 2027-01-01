@@ -1,0 +1,57 @@
+{% extends "auth_base.html" %}
+{% block title %}Admin Login{% endblock %}
+
+{% block content %}
+<div class="auth-card">
+  <div class="auth-card-head">
+    <span class="college-logo-wrap lg" aria-hidden="true">
+      {% if college_logo_url %}
+        <img src="{{ college_logo_url }}" alt="{{ college_name }} Logo" class="college-logo-img" />
+      {% else %}
+        <span class="college-logo-fallback">AVS</span>
+      {% endif %}
+    </span>
+    <h1>Admin Login</h1>
+    <p>{{ college_name }} · Sign in to manage students, attendance, and reports.</p>
+  </div>
+
+  <form method="POST" action="{{ url_for('admin_login') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}" />
+    <div class="form-group mb-2">
+      <label for="username">Username or Email</label>
+      <input
+        type="text"
+        id="username"
+        name="username"
+        placeholder="admin"
+        autocomplete="username"
+        required
+        autofocus
+      />
+    </div>
+
+    <div class="form-group mb-3">
+      <label for="password">Password</label>
+      <input
+        type="password"
+        id="password"
+        name="password"
+        placeholder="Enter password"
+        autocomplete="current-password"
+        required
+      />
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block btn-lg">Sign In to Console</button>
+  </form>
+
+  <div class="demo-hint">
+    <strong>Demo Admin Credentials:</strong><br />
+    Username: <code>admin</code> &nbsp;|&nbsp; Password: <code>admin123</code>
+  </div>
+
+  <p class="auth-switch">
+    Are you a student? <a href="{{ url_for('student_login') }}">Sign in here</a>
+  </p>
+</div>
+{% endblock %}

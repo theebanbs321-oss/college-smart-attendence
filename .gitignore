@@ -1,0 +1,8 @@
+.env
+.venv/
+venv/
+_pycache_/
+*.py[cod]
+attendance.db
+.pytest_cache/
+*.db

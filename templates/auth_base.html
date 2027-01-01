@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Smart Attendance Management System{% endblock %} · {{ college_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="auth-page">
+  <div class="public-header-shell">
+    <header class="public-nav">
+      <a href="{{ url_for('index') }}" class="public-brand">
+        <span class="college-logo-wrap" aria-hidden="true">
+          {% if college_logo_url %}
+            <img src="{{ college_logo_url }}" alt="{{ college_name }} Logo" class="college-logo-img" />
+          {% else %}
+            <span class="college-logo-fallback">AVS</span>
+          {% endif %}
+        </span>
+        <span class="public-brand-text">
+          <strong>{{ college_name }}</strong>
+          <span>Smart Attendance Management System</span>
+        </span>
+      </a>
+      <nav class="public-nav-links">
+        <a href="{{ url_for('student_login') }}" class="btn btn-outline btn-sm">Student Login</a>
+        <a href="{{ url_for('student_register') }}" class="btn btn-outline btn-sm">Register</a>
+        <a href="{{ url_for('admin_login') }}" class="btn btn-primary btn-sm">Admin Login</a>
+      </nav>
+    </header>
+  </div>
+
+  <main class="auth-container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="alerts" style="max-width: 580px; width: 100%; margin: 0 auto 1.25rem;">
+          {% for category, message in messages %}
+            <div class="alert {{ category }}">
+              <span>{{ message }}</span>
+              <button type="button" class="alert-close" aria-label="Dismiss">&times;</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="public-footer">
+    © 2026 {{ college_name }} · Smart Attendance Management System
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

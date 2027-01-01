@@ -1,0 +1,156 @@
+{% extends "auth_base.html" %}
+{% block title %}Student Registration{% endblock %}
+
+{% block content %}
+<div class="auth-card wide">
+  <div class="auth-card-head">
+    <span class="college-logo-wrap lg" aria-hidden="true">
+      {% if college_logo_url %}
+        <img src="{{ college_logo_url }}" alt="{{ college_name }} Logo" class="college-logo-img" />
+      {% else %}
+        <span class="college-logo-fallback">AVS</span>
+      {% endif %}
+    </span>
+    <h1>Student Registration</h1>
+    <p>{{ college_name }} · Create your student attendance account.</p>
+  </div>
+
+  <form method="POST" action="{{ url_for('student_register') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}" />
+    <div class="form-grid mb-3">
+      <div class="form-group">
+        <label for="full_name">Student Name *</label>
+        <input
+          type="text"
+          id="full_name"
+          name="full_name"
+          value="{{ form_data.full_name }}"
+          placeholder="Enter full name"
+          required
+          autofocus
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="roll_number">Register Number *</label>
+        <input
+          type="text"
+          id="roll_number"
+          name="roll_number"
+          value="{{ form_data.roll_number }}"
+          placeholder="e.g. 620124104001"
+          required
+        />
+      </div>
+
+      <div class="form-group full">
+        <label for="college_name">College Name *</label>
+        <input
+          type="text"
+          id="college_name"
+          name="college_name"
+          value="{{ form_data.college_name }}"
+          placeholder="AVS Engineering College, Salem"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="department">Department *</label>
+        <select id="department" name="department" required>
+          {% for dept in departments %}
+            <option value="{{ dept }}" {% if form_data.department == dept %}selected{% endif %}>{{ dept }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="year_of_study">Year of Study *</label>
+        <select id="year_of_study" name="year_of_study" required>
+          {% for yr in years_of_study %}
+            <option value="{{ yr }}" {% if form_data.year_of_study == yr %}selected{% endif %}>{{ yr }} Year</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="section">Section *</label>
+        <input type="text" id="section" name="section" value="{{ form_data.section }}" maxlength="5" required />
+      </div>
+
+      <div class="form-group">
+        <label for="semester">Semester *</label>
+        <select id="semester" name="semester" required>
+          {% for sem in semesters %}
+            <option value="{{ sem }}" {% if form_data.semester == sem %}selected{% endif %}>{{ sem }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="phone_number">Phone Number</label>
+        <input
+          type="text"
+          id="phone_number"
+          name="phone_number"
+          value="{{ form_data.phone_number }}"
+          placeholder="e.g. 9876543210"
+        />
+      </div>
+
+      <div class="form-group full">
+        <label for="email">Email ID *</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          value="{{ form_data.email }}"
+          placeholder="student@avsengg.ac.in"
+          required
+        />
+      </div>
+
+      <div class="form-group full">
+        <label for="parent_email">Parent/Guardian Email</label>
+        <input
+          type="email"
+          id="parent_email"
+          name="parent_email"
+          value="{{ form_data.parent_email }}"
+          placeholder="parent@example.com"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password *</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          placeholder="At least 6 characters"
+          minlength="6"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="confirm_password">Confirm Password *</label>
+        <input
+          type="password"
+          id="confirm_password"
+          name="confirm_password"
+          placeholder="Re-enter password"
+          minlength="6"
+          required
+        />
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block btn-lg">Create Student Account</button>
+  </form>
+
+  <p class="auth-switch">
+    Already registered? <a href="{{ url_for('student_login') }}">Sign in here</a>
+  </p>
+</div>
+{% endblock %}

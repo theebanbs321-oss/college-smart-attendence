@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Edit Student · {{ student.full_name }}{% endblock %}
+{% block page_title %}Edit Student Details{% endblock %}
+{% block page_subtitle %}{{ student.roll_number }} · Changes keep all existing attendance records linked{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('manage_students') }}" class="btn btn-outline btn-sm">Back to Manage Students</a>
+{% endblock %}
+
+{% block content %}
+<section class="grid-main-side">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Update Student Information</h2>
+        <p class="card-subtitle">Edit any field below and save changes to SQLite.</p>
+      </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('edit_student', student_id=student.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="full_name">Student Name *</label>
+          <input type="text" id="full_name" name="full_name" value="{{ student.full_name }}" required />
+        </div>
+
+        <div class="form-group">
+          <label for="roll_number">Register Number *</label>
+          <input type="text" id="roll_number" name="roll_number" value="{{ student.roll_number }}" required />
+        </div>
+
+        <div class="form-group">
+          <label for="department">Department *</label>
+          <select id="department" name="department" required>
+            {% for dept in departments %}
+              <option value="{{ dept }}" {% if selected_dept_code == dept or student.department == dept %}selected{% endif %}>{{ dept }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="year_of_study">Year of Study *</label>
+          <select id="year_of_study" name="year_of_study" required>
+            {% for yr in years_of_study %}
+              <option value="{{ yr }}" {% if (student.year_of_study or '1st') == yr %}selected{% endif %}>{{ yr }} Year</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="section">Section *</label>
+          <input type="text" id="section" name="section" value="{{ student.section or 'A' }}" maxlength="5" required />
+        </div>
+
+        <div class="form-group">
+          <label for="semester">Semester *</label>
+          <select id="semester" name="semester" required>
+            {% for sem in semesters %}
+              <option value="{{ sem }}" {% if student.semester == sem %}selected{% endif %}>{{ sem }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="phone_number">Phone Number</label>
+          <input type="text" id="phone_number" name="phone_number" value="{{ student.phone_number or '' }}" placeholder="e.g. 9876543210" />
+        </div>
+
+        <div class="form-group full">
+          <label for="email">Email ID *</label>
+          <input type="email" id="email" name="email" value="{{ student.email }}" required />
+        </div>
+
+        <div class="form-group full">
+          <label for="parent_email">Parent/Guardian Email</label>
+          <input type="email" id="parent_email" name="parent_email" value="{{ student.parent_email or '' }}" placeholder="parent@example.com" />
+        </div>
+
+        <div class="form-group full">
+          <label for="college_name">College Name *</label>
+          <input type="text" id="college_name" name="college_name" value="{{ student.college_name }}" required />
+        </div>
+
+        <div class="form-group full">
+          <label for="password">Reset Password (Optional)</label>
+          <input type="password" id="password" name="password" placeholder="Leave blank to keep current password" minlength="6" />
+        </div>
+      </div>
+
+      <div class="mt-3" style="display:flex; justify-content:flex-end; gap:0.75rem; flex-wrap:wrap;">
+        <a href="{{ url_for('manage_students') }}" class="btn btn-outline">Cancel</a>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Linked Attendance Summary Card -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Linked Attendance Summary</h2>
+        <p class="card-subtitle">Existing records stay connected when you update details.</p>
+      </div>
+      <span class="badge {{ summary.standing.class }}">{{ summary.percentage }}%</span>
+    </div>
+
+    <div class="list-stack mb-2">
+      <div class="list-item">
+        <span>Present Sessions</span>
+        <strong class="badge present">{{ summary.present }}</strong>
+      </div>
+      <div class="list-item">
+        <span>Late Sessions</span>
+        <strong class="badge late">{{ summary.late }}</strong>
+      </div>
+      <div class="list-item">
+        <span>Absent Sessions</span>
+        <strong class="badge absent">{{ summary.absent }}</strong>
+      </div>
+      <div class="list-item">
+        <span>Total Recorded</span>
+        <strong class="badge neutral">{{ summary.total }}</strong>
+      </div>
+    </div>
+
+    <div class="progress mb-2">
+      <div class="progress-fill {{ summary.standing.class }}" style="width: {{ summary.percentage }}%;"></div>
+    </div>
+
+    <a href="{{ url_for('history', student_id=student.id) }}" class="btn btn-outline btn-block btn-sm mb-2">View Attendance History</a>
+    <form method="POST" action="{{ url_for('delete_student', student_id=student.id) }}" onsubmit="return confirm('Delete {{ student.full_name }} ({{ student.roll_number }}) and all their linked attendance records?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}" />
+      <button type="submit" class="btn btn-danger-soft btn-block btn-sm">Delete Student Record</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

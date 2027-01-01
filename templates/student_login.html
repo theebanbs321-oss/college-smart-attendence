@@ -1,0 +1,57 @@
+{% extends "auth_base.html" %}
+{% block title %}Student Login{% endblock %}
+
+{% block content %}
+<div class="auth-card">
+  <div class="auth-card-head">
+    <span class="college-logo-wrap lg" aria-hidden="true">
+      {% if college_logo_url %}
+        <img src="{{ college_logo_url }}" alt="{{ college_name }} Logo" class="college-logo-img" />
+      {% else %}
+        <span class="college-logo-fallback">AVS</span>
+      {% endif %}
+    </span>
+    <h1>Student Login</h1>
+    <p>{{ college_name }} · Access your attendance percentage and history.</p>
+  </div>
+
+  <form method="POST" action="{{ url_for('student_login') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}" />
+    <div class="form-group mb-2">
+      <label for="identifier">Register Number or Email ID</label>
+      <input
+        type="text"
+        id="identifier"
+        name="identifier"
+        placeholder="e.g. CS2026001 or 620124104001"
+        autocomplete="username"
+        required
+        autofocus
+      />
+    </div>
+
+    <div class="form-group mb-3">
+      <label for="password">Password</label>
+      <input
+        type="password"
+        id="password"
+        name="password"
+        placeholder="Enter your password"
+        autocomplete="current-password"
+        required
+      />
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block btn-lg">Sign In</button>
+  </form>
+
+  <div class="demo-hint">
+    <strong>Demo Student Account:</strong><br />
+    Roll No: <code>CS2026001</code> &nbsp;|&nbsp; Password: <code>student123</code>
+  </div>
+
+  <p class="auth-switch">
+    New student? <a href="{{ url_for('student_register') }}">Create an account</a>
+  </p>
+</div>
+{% endblock %}

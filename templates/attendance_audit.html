@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Attendance Audit History{% endblock %}
+{% block page_title %}Attendance Audit History{% endblock %}
+{% block page_subtitle %}Immutable record of attendance entries and every later save{% endblock %}
+
+{% block content %}
+<section class="card mb-3">
+  <form method="GET" action="{{ url_for('attendance_audit') }}" class="filter-bar">
+    <div class="form-group">
+      <label for="student_id">Student</label>
+      <select id="student_id" name="student_id">
+        <option value="">All Students</option>
+        {% for student in students_list %}
+          <option value="{{ student.id }}" {% if student_filter == student.id|string %}selected{% endif %}>
+            {{ student.roll_number }} — {{ student.full_name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="status">Updated Status</label>
+      <select id="status" name="status">
+        <option value="">All Statuses</option>
+        {% for status in ('Present', 'Late', 'Absent') %}
+          <option value="{{ status }}" {% if status_filter == status %}selected{% endif %}>{{ status }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="start_date">Attendance From</label>
+      <input type="date" id="start_date" name="start_date" value="{{ start_date }}" />
+    </div>
+    <div class="form-group">
+      <label for="end_date">Attendance Through</label>
+      <input type="date" id="end_date" name="end_date" value="{{ end_date }}" />
+    </div>
+    <div class="filter-actions">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{{ url_for('attendance_audit') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Recorded Changes ({{ records|length }})</h2>
+      <p class="card-subtitle">Audit records retain a student snapshot even if their account is later removed.</p>
+    </div>
+  </div>
+  {% if records %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Changed At</th>
+            <th>Attendance Date</th>
+            <th>Student</th>
+            <th>Subject</th>
+            <th>Status Change</th>
+            <th>Remarks</th>
+            <th>Changed By</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for record in records %}
+            <tr>
+              <td>{{ record.changed_at }}</td>
+              <td>{{ record.attendance_date }}</td>
+              <td><strong>{{ record.student_name }}</strong><br /><span class="mono">{{ record.student_roll_number }}</span></td>
+              <td>{{ record.subject }}</td>
+              <td>
+                {% if record.previous_status %}
+                  <span class="badge neutral">{{ record.previous_status }}</span>
+                  <span aria-label="changed to">→</span>
+                {% else %}
+                  <span class="sub">New entry →</span>
+                {% endif %}
+                {% if record.updated_status == 'Present' %}
+                  <span class="badge present">{{ record.updated_status }}</span>
+                {% elif record.updated_status == 'Late' %}
+                  <span class="badge late">{{ record.updated_status }}</span>
+                {% else %}
+                  <span class="badge absent">{{ record.updated_status }}</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if record.previous_remarks != record.updated_remarks %}
+                  <span class="sub">Before: {{ record.previous_remarks or '—' }}</span><br />
+                  After: {{ record.updated_remarks or '—' }}
+                {% else %}
+                  {{ record.updated_remarks or '—' }}
+                {% endif %}
+              </td>
+              <td>{{ record.actor_name }} <span class="badge indigo">{{ record.actor_role }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No matching attendance changes</h3>
+      <p>New attendance entries and edits will be listed here.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

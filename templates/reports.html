@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% block title %}Attendance Percentage Report{% endblock %}
+{% block page_title %}{{ 'Attendance Percentage Report' if is_admin else 'My Attendance Percentage' }}{% endblock %}
+{% block page_subtitle %}Automatic percentage calculation: ((Present + Late) / Total) × 100{% endblock %}
+
+{% block topbar_actions %}
+  {% if is_admin %}
+    <a href="{{ url_for('export_reports_csv') }}" class="btn btn-primary btn-sm no-print">Export CSV</a>
+    <form method="POST" action="{{ url_for('email_low_attendance_warnings') }}" class="no-print" style="display:inline;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}" />
+      <button type="submit" class="btn btn-outline btn-sm">Email Low Attendance Warnings</button>
+    </form>
+    <form method="POST" action="{{ url_for('email_staff_report') }}" class="no-print" style="display:inline;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}" />
+      <button type="submit" class="btn btn-outline btn-sm">Email Complete Report to Staff</button>
+    </form>
+  {% endif %}
+  <button type="button" class="btn btn-outline btn-sm no-print" onclick="window.print()">Print Report</button>
+{% endblock %}
+
+{% block content %}
+<!-- Summary Stats -->
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Average Rate</div>
+      <div class="kpi-value">{{ avg_pct }}%</div>
+      <div class="kpi-meta">Target benchmark: 75%</div>
+    </div>
+    <span class="kpi-icon indigo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" />
+      </svg>
+    </span>
+  </div>
+
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Good Standing (≥75%)</div>
+      <div class="kpi-value">{{ good_count }}</div>
+      <div class="kpi-meta">Eligible &amp; on track</div>
+    </div>
+    <span class="kpi-icon green">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+    </span>
+  </div>
+
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Warning (60–74%)</div>
+      <div class="kpi-value">{{ warn_count }}</div>
+      <div class="kpi-meta">Needs improvement</div>
+    </div>
+    <span class="kpi-icon amber">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+        <line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+      </svg>
+    </span>
+  </div>
+
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Critical (&lt;60%)</div>
+      <div class="kpi-value">{{ crit_count }}</div>
+      <div class="kpi-meta">Immediate follow-up</div>
+    </div>
+    <span class="kpi-icon red">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
+      </svg>
+    </span>
+  </div>
+</section>
+
+{% if is_admin %}
+  <section class="card mb-3 no-print">
+    <form method="GET" action="{{ url_for('reports') }}" class="filter-bar">
+      <div class="form-group">
+        <label for="search">Search Student</label>
+        <input type="text" id="search" name="search" value="{{ search }}" placeholder="Name, register number, or email..." />
+      </div>
+
+      <div class="form-group">
+        <label for="department">Department</label>
+        <select id="department" name="department">
+          <option value="">All Departments</option>
+          {% for dept in departments %}
+            <option value="{{ dept }}" {% if dept == selected_department %}selected{% endif %}>{{ dept }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="{{ url_for('reports') }}" class="btn btn-outline">Reset</a>
+      </div>
+    </form>
+  </section>
+{% endif %}
+
+<!-- Student Percentage Table -->
+<section class="card mb-3">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">{{ 'Student Attendance Percentages' if is_admin else 'Overall Attendance Summary' }}</h2>
+      <p class="card-subtitle">Color-coded progress bars show standing relative to the 75% requirement.</p>
+    </div>
+  </div>
+
+  {% if student_reports %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Register No.</th>
+            <th>Student</th>
+            <th>Dept</th>
+            <th>Year</th>
+            <th>Present</th>
+            <th>Late</th>
+            <th>Absent</th>
+            <th>Total</th>
+            <th>Percentage</th>
+            <th>Standing</th>
+            <th>Classes to Attend<br /><span class="sub">75% · 80% · 85%</span></th>
+            <th>Approved Leave</th>
+            {% if is_admin %}<th class="no-print">Email</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in student_reports %}
+            <tr>
+              <td class="mono">{{ s.roll_number }}</td>
+              <td><strong>{{ s.full_name }}</strong></td>
+              <td><span class="badge indigo">{{ s.department_code }}</span></td>
+              <td>{{ s.year_of_study }}</td>
+              <td>{{ s.present }}</td>
+              <td>{{ s.late }}</td>
+              <td>{{ s.absent }}</td>
+              <td>{{ s.total }}</td>
+              <td>
+                <div class="pct-cell">
+                  <strong>{{ s.percentage }}%</strong>
+                  <div class="progress" style="flex:1;">
+                    <div class="progress-fill {{ s.standing.class }}" style="width: {{ s.percentage }}%;"></div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="badge {{ s.standing.class }}">{{ s.standing.label }}</span></td>
+              <td>{{ s.classes_needed[75] }} · {{ s.classes_needed[80] }} · {{ s.classes_needed[85] }}</td>
+              <td>{{ approved_leave_counts.get(s.id, 0) }}</td>
+              {% if is_admin %}
+                <td class="no-print">
+                  <form method="POST" action="{{ url_for('email_student_report', student_id=s.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}" />
+                    <button type="submit" class="btn btn-outline btn-sm">Send Report</button>
+                  </form>
+                </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No matching students found</h3>
+      <p>Try clearing your filter criteria.</p>
+    </div>
+  {% endif %}
+</section>
+
+<p class="card-subtitle mb-2">Approved leave is shown for context and does not change the existing attendance percentage formula.</p>
+
+<!-- Subject Breakdown -->
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Subject-wise Summary</h2>
+      <p class="card-subtitle">Attendance percentage broken down by subject</p>
+    </div>
+  </div>
+
+  {% if subject_reports %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Subject</th>
+            <th>Present</th>
+            <th>Late</th>
+            <th>Absent</th>
+            <th>Total</th>
+            <th>Percentage</th>
+            <th>Standing</th>
+            <th>Classes to Attend<br /><span class="sub">75% · 80% · 85%</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in subject_reports %}
+            <tr>
+              <td><strong>{{ item.subject }}</strong></td>
+              <td>{{ item.present }}</td>
+              <td>{{ item.late }}</td>
+              <td>{{ item.absent }}</td>
+              <td>{{ item.total }}</td>
+              <td>
+                <div class="pct-cell">
+                  <strong>{{ item.percentage }}%</strong>
+                  <div class="progress" style="flex:1;">
+                    <div class="progress-fill {{ item.standing.class }}" style="width: {{ item.percentage }}%;"></div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="badge {{ item.standing.class }}">{{ item.standing.label }}</span></td>
+              <td>{{ item.classes_needed[75] }} · {{ item.classes_needed[80] }} · {{ item.classes_needed[85] }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No subject data recorded yet</h3>
+      <p>Subject statistics will appear once attendance entries exist.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

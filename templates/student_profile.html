@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+{% block page_subtitle %}Update contact information used by your attendance account{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('student_dashboard') }}" class="btn btn-outline btn-sm">Back to Dashboard</a>
+{% endblock %}
+
+{% block content %}
+<section class="grid-main-side">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Student Contact Details</h2>
+        <p class="card-subtitle">A valid parent/guardian email enables attendance notifications.</p>
+      </div>
+    </div>
+    <form method="POST" action="{{ url_for('student_profile') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Student Name</label>
+          <input type="text" value="{{ student.full_name }}" readonly />
+        </div>
+        <div class="form-group">
+          <label>Register Number</label>
+          <input type="text" value="{{ student.roll_number }}" readonly />
+        </div>
+        <div class="form-group">
+          <label>Class Section</label>
+          <input type="text" value="{{ student.section or 'A' }}" readonly />
+        </div>
+        <div class="form-group">
+          <label>Email ID</label>
+          <input type="email" value="{{ student.email }}" readonly />
+        </div>
+        <div class="form-group">
+          <label for="phone_number">Phone Number</label>
+          <input type="text" id="phone_number" name="phone_number" value="{{ student.phone_number or '' }}" />
+        </div>
+        <div class="form-group full">
+          <label for="parent_email">Parent/Guardian Email</label>
+          <input type="email" id="parent_email" name="parent_email" value="{{ student.parent_email or '' }}" placeholder="parent@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="new_password">New Password (Optional)</label>
+          <input type="password" id="new_password" name="new_password" minlength="6" autocomplete="new-password" />
+        </div>
+        <div class="form-group">
+          <label for="confirm_password">Confirm New Password</label>
+          <input type="password" id="confirm_password" name="confirm_password" minlength="6" autocomplete="new-password" />
+        </div>
+      </div>
+      <div class="mt-2" style="display:flex; justify-content:flex-end;">
+        <button type="submit" class="btn btn-primary">Save Profile</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Attendance Standing</h2>
+        <p class="card-subtitle">Your current overall attendance summary</p>
+      </div>
+      <span class="badge {{ summary.standing.class }}">{{ summary.percentage }}%</span>
+    </div>
+    <div class="list-stack">
+      <div class="list-item"><span>Present + Late</span><strong>{{ summary.present + summary.late }}</strong></div>
+      <div class="list-item"><span>Absent</span><strong>{{ summary.absent }}</strong></div>
+      <div class="list-item"><span>Total Sessions</span><strong>{{ summary.total }}</strong></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

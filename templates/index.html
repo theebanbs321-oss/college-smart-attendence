@@ -1,0 +1,119 @@
+{% extends "auth_base.html" %}
+{% block title %}{{ college_name }} — Smart Attendance Management System{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div>
+    <span class="hero-pill">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+      {{ college_name }}
+    </span>
+    <h1>Smart Attendance Management System.</h1>
+    <p class="lead">
+      Official digital attendance portal for {{ college_name }} with instant daily marking,
+      Smart Check-In codes, automatic percentage tracking, and complete attendance history.
+    </p>
+    <div class="hero-cta">
+      <a href="{{ url_for('admin_login') }}" class="btn btn-primary btn-lg">Open Admin Console</a>
+      <a href="{{ url_for('student_register') }}" class="btn btn-outline btn-lg">Register as Student</a>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <strong>{{ total_students }}</strong>
+        <span>Registered Students</span>
+      </div>
+      <div class="hero-stat">
+        <strong>{{ total_records }}</strong>
+        <span>Attendance Logs</span>
+      </div>
+      <div class="hero-stat">
+        <strong>{{ active_codes }}</strong>
+        <span>Active Today's Codes</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="portal-grid">
+    <a href="{{ url_for('admin_login') }}" class="portal-card">
+      <span class="kpi-icon indigo" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        </svg>
+      </span>
+      <div>
+        <h3>Admin / Faculty Login</h3>
+        <p>Mark daily attendance, generate Smart Check-In codes, manage students, and export CSV reports.</p>
+      </div>
+    </a>
+
+    <a href="{{ url_for('student_login') }}" class="portal-card">
+      <span class="kpi-icon green" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+          <path d="M6 12v5c3 3 9 3 12 0v-5" />
+        </svg>
+      </span>
+      <div>
+        <h3>Student Login</h3>
+        <p>Check your live attendance percentage, view subject breakdown, history, and self check-in with a code.</p>
+      </div>
+    </a>
+
+    <a href="{{ url_for('student_register') }}" class="portal-card">
+      <span class="kpi-icon blue" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+          <circle cx="8.5" cy="7" r="4" />
+          <line x1="20" y1="8" x2="20" y2="14" />
+          <line x1="23" y1="11" x2="17" y2="11" />
+        </svg>
+      </span>
+      <div>
+        <h3>New Student Registration</h3>
+        <p>Create your student account in seconds using your roll number, department, and semester.</p>
+      </div>
+    </a>
+  </div>
+</section>
+
+<section class="feature-grid" aria-label="Key features">
+  <div class="feature-item">
+    <span class="kpi-icon indigo">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+      </svg>
+    </span>
+    <h3>Quick Mark Attendance</h3>
+    <p>Mark Present, Late, or Absent per subject with one-click Mark All buttons.</p>
+  </div>
+  <div class="feature-item">
+    <span class="kpi-icon green">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="4" width="18" height="18" rx="2" /><line x1="3" y1="10" x2="21" y2="10" />
+      </svg>
+    </span>
+    <h3>Daily Attendance View</h3>
+    <p>Inspect any day's sheet filtered by date or subject and download as CSV.</p>
+  </div>
+  <div class="feature-item">
+    <span class="kpi-icon amber">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" />
+      </svg>
+    </span>
+    <h3>Auto Percentage Math</h3>
+    <p>Live progress bars and automatic warnings when attendance dips below 75%.</p>
+  </div>
+  <div class="feature-item">
+    <span class="kpi-icon blue">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
+      </svg>
+    </span>
+    <h3>Complete History</h3>
+    <p>Searchable, date-range filterable attendance logs stored safely in SQLite.</p>
+  </div>
+</section>
+{% endblock %}

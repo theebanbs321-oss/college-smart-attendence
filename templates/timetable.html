@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% block title %}Timetable{% endblock %}
+{% block page_title %}{{ 'Timetable Management' if is_admin else "Today's Timetable" }}{% endblock %}
+{% block page_subtitle %}Class schedule by department, year, section, subject, and period{% endblock %}
+
+{% block content %}
+<section class="card mb-3">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Today · {{ today_name }}</h2>
+      <p class="card-subtitle">{% if is_admin %}All scheduled classes for today{% else %}Your class schedule for today{% endif %}</p>
+    </div>
+    <span class="badge indigo">{{ today_entries|length }} period(s)</span>
+  </div>
+  {% if today_entries %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            {% if is_admin %}<th>Class</th>{% endif %}
+            <th>Period</th>
+            <th>Time</th>
+            <th>Subject</th>
+            <th>Staff</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in today_entries %}
+            <tr>
+              {% if is_admin %}
+                <td>{{ item.department_code }} · {{ item.year_of_study }} Year · {{ item.section }}</td>
+              {% endif %}
+              <td>{{ item.period }}</td>
+              <td>{{ item.start_time }}–{{ item.end_time }}</td>
+              <td><strong>{{ item.subject }}</strong></td>
+              <td>{{ item.staff_name }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state"><h3>No classes scheduled today</h3></div>
+  {% endif %}
+</section>
+
+{% if is_admin %}
+  <section class="card mb-3">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Add Timetable Period</h2>
+        <p class="card-subtitle">A class can have only one entry per weekday and period number.</p>
+      </div>
+    </div>
+    <form method="POST" action="{{ url_for('create_timetable_entry') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}" />
+      <div class="form-grid-3">
+        <div class="form-group">
+          <label for="department_code">Department</label>
+          <select id="department_code" name="department_code" required>
+            {% for department in departments %}
+              <option value="{{ department }}">{{ department }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="year_of_study">Year</label>
+          <select id="year_of_study" name="year_of_study" required>
+            {% for year in years_of_study %}
+              <option value="{{ year }}">{{ year }} Year</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="section">Section</label>
+          <input type="text" id="section" name="section" value="A" maxlength="5" required />
+        </div>
+        <div class="form-group">
+          <label for="subject">Subject</label>
+          <select id="subject" name="subject" required>
+            {% for subject in subjects %}
+              <option value="{{ subject }}">{{ subject }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="staff_name">Staff</label>
+          <input type="text" id="staff_name" name="staff_name" maxlength="100" required />
+        </div>
+        <div class="form-group">
+          <label for="day_of_week">Day</label>
+          <select id="day_of_week" name="day_of_week" required>
+            {% for day in weekdays %}
+              <option value="{{ day }}">{{ day }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="period">Period</label>
+          <input type="number" id="period" name="period" min="1" max="20" required />
+        </div>
+        <div class="form-group">
+          <label for="start_time">Start Time</label>
+          <input type="time" id="start_time" name="start_time" required />
+        </div>
+        <div class="form-group">
+          <label for="end_time">End Time</label>
+          <input type="time" id="end_time" name="end_time" required />
+        </div>
+      </div>
+      <div class="mt-2" style="display:flex; justify-content:flex-end;">
+        <button type="submit" class="btn btn-primary">Add Period</button>
+      </div>
+    </form>
+  </section>
+{% endif %}
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">{{ 'Manage Weekly Timetable' if is_admin else 'Weekly Class Schedule' }}</h2>
+      <p class="card-subtitle">
+        {% if is_admin %}Update or remove any period below.{% else %}Schedule for {{ current_roll }}.{% endif %}
+      </p>
+    </div>
+  </div>
+
+  {% if timetable_entries %}
+    {% if is_admin %}
+      <div class="list-stack">
+        {% for item in timetable_entries %}
+          <form method="POST" action="{{ url_for('edit_timetable_entry', entry_id=item.id) }}" class="card" style="padding:1rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}" />
+            <div class="form-grid-3">
+              <div class="form-group">
+                <label>Department</label>
+                <select name="department_code" required>
+                  {% for department in departments %}
+                    <option value="{{ department }}" {% if item.department_code == department %}selected{% endif %}>{{ department }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Year</label>
+                <select name="year_of_study" required>
+                  {% for year in years_of_study %}
+                    <option value="{{ year }}" {% if item.year_of_study == year %}selected{% endif %}>{{ year }} Year</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Section</label>
+                <input type="text" name="section" value="{{ item.section }}" maxlength="5" required />
+              </div>
+              <div class="form-group">
+                <label>Subject</label>
+                <select name="subject" required>
+                  {% for subject in subjects %}
+                    <option value="{{ subject }}" {% if item.subject == subject %}selected{% endif %}>{{ subject }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Staff</label>
+                <input type="text" name="staff_name" value="{{ item.staff_name }}" maxlength="100" required />
+              </div>
+              <div class="form-group">
+                <label>Day</label>
+                <select name="day_of_week" required>
+                  {% for day in weekdays %}
+                    <option value="{{ day }}" {% if item.day_of_week == day %}selected{% endif %}>{{ day }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Period</label>
+                <input type="number" name="period" value="{{ item.period }}" min="1" max="20" required />
+              </div>
+              <div class="form-group">
+                <label>Start Time</label>
+                <input type="time" name="start_time" value="{{ item.start_time }}" required />
+              </div>
+              <div class="form-group">
+                <label>End Time</label>
+                <input type="time" name="end_time" value="{{ item.end_time }}" required />
+              </div>
+            </div>
+            <div class="mt-2" style="display:flex; justify-content:flex-end; gap:0.5rem;">
+              <button type="submit" class="btn btn-outline btn-sm">Save Changes</button>
+              <button type="submit" form="delete-timetable-{{ item.id }}" class="btn btn-danger-soft btn-sm">Delete</button>
+            </div>
+          </form>
+          <form id="delete-timetable-{{ item.id }}" method="POST" action="{{ url_for('delete_timetable_entry', entry_id=item.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}" />
+          </form>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Day</th><th>Period</th><th>Time</th><th>Subject</th><th>Staff</th></tr>
+          </thead>
+          <tbody>
+            {% for item in timetable_entries %}
+              <tr>
+                <td>{{ item.day_of_week }}</td>
+                <td>{{ item.period }}</td>
+                <td>{{ item.start_time }}–{{ item.end_time }}</td>
+                <td><strong>{{ item.subject }}</strong></td>
+                <td>{{ item.staff_name }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="empty-state">
+      <h3>No timetable periods configured</h3>
+      <p>{% if is_admin %}Use the form above to add the first class period.{% else %}Ask your administrator to publish your class timetable.{% endif %}</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

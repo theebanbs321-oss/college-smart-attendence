@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}Mark Attendance{% endblock %}
+{% block page_title %}Mark Attendance{% endblock %}
+{% block page_subtitle %}Record Present, Late, or Absent status for any date and subject{% endblock %}
+
+{% block content %}
+<!-- Smart Self Check-In Code Generator -->
+<section class="card mb-3">
+  <div class="card-header" style="margin-bottom:0.75rem;">
+    <div>
+      <h2 class="card-title">Smart Check-In Code (Optional)</h2>
+      <p class="card-subtitle">Generate a 6-character code so students can mark themselves Present from their dashboard today.</p>
+    </div>
+    <form method="POST" action="{{ url_for('create_checkin_code') }}" style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}" />
+      <select name="subject" aria-label="Subject for check-in code" style="width:auto; min-width:170px;">
+        {% for subj in subjects %}
+          <option value="{{ subj }}" {% if subj == selected_subject %}selected{% endif %}>{{ subj }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm">Generate Code</button>
+    </form>
+  </div>
+
+  {% if active_sessions %}
+    <div style="display:flex; flex-wrap:wrap; gap:0.75rem;">
+      {% for s in active_sessions %}
+        <div class="list-item" style="gap:0.85rem;">
+          <div>
+            <span class="mono" style="font-size:1.05rem; color:var(--primary); letter-spacing:0.1em;">{{ s.code }}</span>
+            <span class="sub">{{ s.subject }} · Active today</span>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" data-copy-code="{{ s.code }}">Copy</button>
+          <form method="POST" action="{{ url_for('close_checkin_code', session_id=s.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}" />
+            <button type="submit" class="btn btn-danger-soft btn-sm">Close</button>
+          </form>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p style="font-size:0.85rem; color:var(--text-muted);">No active check-in codes for today.</p>
+  {% endif %}
+</section>
+
+<!-- Session Selector -->
+<section class="card mb-3">
+  <form method="GET" action="{{ url_for('mark_attendance') }}" class="filter-bar">
+    <div class="form-group">
+      <label for="filter_date">Attendance Date</label>
+      <input type="date" id="filter_date" name="date" value="{{ selected_date }}" />
+    </div>
+
+    <div class="form-group">
+      <label for="filter_subject">Subject</label>
+      <select id="filter_subject" name="subject">
+        {% for subj in subjects %}
+          <option value="{{ subj }}" {% if subj == selected_subject %}selected{% endif %}>{{ subj }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="filter_department">Department</label>
+      <select id="filter_department" name="department">
+        <option value="">All Departments</option>
+        {% for dept in departments %}
+          <option value="{{ dept }}" {% if dept == selected_department %}selected{% endif %}>{{ dept }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="filter_year">Year</label>
+      <select id="filter_year" name="year">
+        <option value="">All Years</option>
+        {% for year in years_of_study %}
+          <option value="{{ year }}" {% if year == selected_year %}selected{% endif %}>{{ year }} Year</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="filter_section">Section</label>
+      <input type="text" id="filter_section" name="section" value="{{ selected_section }}" maxlength="5" placeholder="All sections" />
+    </div>
+
+    <div class="filter-actions">
+      <button type="submit" class="btn btn-outline">Load Sheet</button>
+    </div>
+  </form>
+</section>
+
+<!-- Attendance Marking Form -->
+<section class="card">
+  {% if students %}
+    <form method="POST" action="{{ url_for('mark_attendance') }}" id="markAttendanceForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token_value }}" />
+      <input type="hidden" name="date" value="{{ selected_date }}" />
+      <input type="hidden" name="subject" value="{{ selected_subject }}" />
+      <input type="hidden" name="department" value="{{ selected_department }}" />
+      <input type="hidden" name="year" value="{{ selected_year }}" />
+      <input type="hidden" name="section" value="{{ selected_section }}" />
+
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Sheet for {{ selected_date }} · {{ selected_subject }}</h2>
+          <p class="card-subtitle">{{ students|length }} student(s) listed — existing marks are pre-selected for easy editing.</p>
+          {% if suggested_subject %}
+            <p class="card-subtitle">Suggested from today's timetable · <a href="{{ url_for('timetable') }}">View timetable</a></p>
+          {% endif %}
+        </div>
+
+        <div class="quick-actions">
+          <button type="button" class="btn btn-outline btn-sm" data-mark-all="Present">Mark All Present</button>
+          <button type="button" class="btn btn-outline btn-sm" data-mark-all="Late">Mark All Late</button>
+          <button type="button" class="btn btn-outline btn-sm" data-mark-all="Absent">Mark All Absent</button>
+        </div>
+      </div>
+
+      <div class="live-summary mb-2">
+        <span class="badge present">Present: <strong id="livePresent">0</strong></span>
+        <span class="badge late">Late: <strong id="liveLate">0</strong></span>
+        <span class="badge absent">Absent: <strong id="liveAbsent">0</strong></span>
+        <div style="margin-left:auto; min-width:200px;">
+          <input type="search" placeholder="Quick filter by name or roll..." data-table-filter="#markTable" style="padding:0.42rem 0.75rem; font-size:0.85rem;" />
+        </div>
+      </div>
+
+      <div class="table-wrap mb-3">
+        <table id="markTable">
+          <thead>
+            <tr>
+              <th>Register No.</th>
+              <th>Student Name</th>
+              <th>Department / Year</th>
+              <th>Section</th>
+              <th>Attendance Status</th>
+              <th>Remarks (Optional)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for student in students %}
+              {% set existing = existing_map.get(student.id) %}
+              {% set current_status = existing.status if existing else 'Present' %}
+              {% set current_remarks = existing.remarks if existing else '' %}
+              <tr>
+                <td class="mono">{{ student.roll_number }}</td>
+                <td>
+                  <strong>{{ student.full_name }}</strong>
+                  <input type="hidden" name="student_id" value="{{ student.id }}" />
+                </td>
+                <td>{{ student.department }} <span style="color:var(--text-muted); font-size:0.78rem;">· {{ student.year_of_study or '1st' }} Yr</span></td>
+                <td>{{ student.section or 'A' }}</td>
+                <td>
+                  <div class="status-pills" role="radiogroup" aria-label="Status for {{ student.full_name }}">
+                    <label class="status-pill p">
+                      <input type="radio" name="status_{{ student.id }}" value="Present" {% if current_status == 'Present' %}checked{% endif %} />
+                      <span>Present</span>
+                    </label>
+                    <label class="status-pill l">
+                      <input type="radio" name="status_{{ student.id }}" value="Late" {% if current_status == 'Late' %}checked{% endif %} />
+                      <span>Late</span>
+                    </label>
+                    <label class="status-pill a">
+                      <input type="radio" name="status_{{ student.id }}" value="Absent" {% if current_status == 'Absent' %}checked{% endif %} />
+                      <span>Absent</span>
+                    </label>
+                  </div>
+                </td>
+                <td>
+                  <input
+                    type="text"
+                    name="remarks_{{ student.id }}"
+                    value="{{ current_remarks }}"
+                    placeholder="Optional note..."
+                    maxlength="120"
+                    style="padding:0.42rem 0.7rem; font-size:0.85rem; min-width:150px;"
+                  />
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:0.75rem; flex-wrap:wrap;">
+        <a href="{{ url_for('daily_attendance', date=selected_date, subject=selected_subject) }}" class="btn btn-outline">View Daily Sheet</a>
+        <button type="submit" class="btn btn-primary btn-lg">Save Attendance</button>
+      </div>
+    </form>
+  {% else %}
+    <div class="empty-state">
+      <h3>No students found</h3>
+      <p>Register students or adjust your department filter before marking attendance.</p>
+      <a href="{{ url_for('manage_students') }}" class="btn btn-primary mt-2">Go to Students</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
